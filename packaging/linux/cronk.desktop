@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Cronk
+GenericName=Cifrado asimétrico
+Comment=Cifra textos y archivos con matrices 2×2 y un motor de rondas propio
+Exec=cronk %F
+Icon=cronk
+Terminal=false
+Categories=Utility;Security;GTK;
+Keywords=cifrar;descifrar;claves;matrices;crnk;
+StartupNotify=true

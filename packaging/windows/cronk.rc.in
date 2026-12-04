@@ -1,0 +1,29 @@
+// Icono e información de versión del ejecutable de Windows (lo completa CMake).
+#include <winver.h>
+
+1 ICON "@CRONK_ICO@"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+PRODUCTVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "0C0A04B0"
+    BEGIN
+      VALUE "CompanyName", "Cronk"
+      VALUE "FileDescription", "Cronk: cifrado con matrices"
+      VALUE "FileVersion", "@PROJECT_VERSION@"
+      VALUE "InternalName", "cronk"
+      VALUE "OriginalFilename", "cronk.exe"
+      VALUE "ProductName", "Cronk"
+      VALUE "ProductVersion", "@PROJECT_VERSION@"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0C0A, 1200
+  END
+END

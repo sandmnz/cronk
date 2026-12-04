@@ -1,0 +1,7 @@
+build/
+build-*/
+dist/
+*.crnk
+*.priv
+.vscode/
+.idea/

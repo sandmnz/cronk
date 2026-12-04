@@ -1,0 +1,125 @@
+# Publica una versión al subir un tag vX.Y.Z:
+#   git tag v0.1.0 && git push origin v0.1.0
+# Compila y prueba en Linux y Windows, arma AppImage, instalador y zip portable, calcula
+# SHA256SUMS.txt, firma la procedencia (si el repositorio es público) y crea el GitHub Release.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versión
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+      - name: Dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build g++ pkg-config \
+            libgtk-4-dev libgmp-dev librsvg2-common file desktop-file-utils
+      - name: Compilar y probar
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCRONK_VERSION="$VERSION"
+          cmake --build build
+          ctest --test-dir build --output-on-failure
+      - name: AppImage
+        run: packaging/linux/build-appimage.sh build "$VERSION" dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/*.AppImage
+          if-no-files-found: error
+
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-pkgconf
+            mingw-w64-x86_64-gtk4
+            mingw-w64-x86_64-gmp
+            mingw-w64-x86_64-librsvg
+            mingw-w64-x86_64-adwaita-icon-theme
+            zip
+      - name: Versión
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || v="0.0.0"
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+      - name: Compilar y probar
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCRONK_VERSION="$VERSION"
+          cmake --build build
+          ctest --test-dir build --output-on-failure
+      - name: Juntar con GTK
+        run: |
+          packaging/windows/bundle.sh build dist/cronk
+          ./dist/cronk/bin/cronk-cli.exe demo
+      - name: Zip portable
+        run: |
+          cd dist
+          zip -qr "cronk-$VERSION-windows-x64-portable.zip" cronk
+      - name: Instalador (Inno Setup)
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" `
+            "/DAppVersion=$env:VERSION" "/DSourceDir=$pwd\dist\cronk" "/DOutputDir=$pwd\dist" `
+            packaging\windows\cronk.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            dist/*.zip
+            dist/*-setup.exe
+          if-no-files-found: error
+
+  publish:
+    needs: [build-linux, build-windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: SHA256SUMS
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      # Las atestaciones de GitHub solo están disponibles en repositorios públicos.
+      - name: Atestación de procedencia
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/*.AppImage
+            dist/*.zip
+            dist/*.exe
+      - name: GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

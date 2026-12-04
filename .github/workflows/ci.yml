@@ -1,0 +1,61 @@
+# Compila y prueba en cada push y pull request, en Linux y Windows.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+    tags-ignore: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build g++ pkg-config libgtk-4-dev libgmp-dev
+      - name: Compilar
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+      - name: Pruebas
+        run: ctest --test-dir build --output-on-failure
+      - name: Prueba rápida de la línea de comandos
+        run: |
+          cd build
+          ./cronk-cli demo
+          ./cronk-cli generar ci --perfil p512 --salida claves
+          echo "hola desde CI" > m.txt
+          ./cronk-cli cifrar claves/ci.pub m.txt
+          mkdir out && ./cronk-cli descifrar claves/ci.priv m.txt.crnk out
+          cmp m.txt out/m.txt
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-pkgconf
+            mingw-w64-x86_64-gtk4
+            mingw-w64-x86_64-gmp
+      - name: Compilar
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+      - name: Pruebas
+        run: ctest --test-dir build --output-on-failure
