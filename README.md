@@ -95,10 +95,10 @@ ctest --test-dir build        # pruebas del núcleo
 **Fedora:** `sudo dnf install cmake ninja-build gcc-c++ gtk4-devel gmp-devel`
 **Arch:** `sudo pacman -S cmake ninja gtk4 gmp`
 
-**Windows (MSYS2, terminal MINGW64)**
+**Windows (MSYS2, terminal UCRT64)**
 
 ```bash
-pacman -S mingw-w64-x86_64-{gcc,cmake,ninja,pkgconf,gtk4,gmp}
+pacman -S mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,pkgconf,gtk4,gmp}
 cmake -S . -B build -G Ninja && cmake --build build
 ```
 

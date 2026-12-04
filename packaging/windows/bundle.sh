@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Junta cronk.exe con todo lo que GTK necesita en Windows (se ejecuta en MSYS2, entorno MINGW64).
+# Junta cronk.exe con todo lo que GTK necesita en Windows (se ejecuta en MSYS2, entorno UCRT64).
 # Uso: packaging/windows/bundle.sh <carpeta de compilación> <carpeta destino>
 set -euo pipefail
 
 BUILD="$1"
 DEST="$2"
-PREFIX="${MINGW_PREFIX:-/mingw64}"
+PREFIX="${MINGW_PREFIX:-/ucrt64}"
 
 rm -rf "$DEST"
 mkdir -p "$DEST/bin" "$DEST/lib" "$DEST/share/glib-2.0/schemas" "$DEST/share/icons"
