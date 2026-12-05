@@ -410,9 +410,12 @@ TEST("archivos: cifrar, descifrar, cancelar y no pisar") {
     CHECK(last == data.size());
     fs::path out = c.decrypt_file(bob(), dir / "foto.jpg.crnk", dir / "out");
     CHECK(out.filename() == "foto.jpg");
-    std::ifstream f(out, std::ios::binary);
-    Bytes back((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
-    CHECK(back == data);
+    {
+        // Cerrar antes de borrar la carpeta: Windows no permite borrar archivos abiertos.
+        std::ifstream f(out, std::ios::binary);
+        Bytes back((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        CHECK(back == data);
+    }
     fs::path again = c.decrypt_file(bob(), dir / "foto.jpg.crnk", dir / "out");
     CHECK(again.filename() == "foto (1).jpg");
 
