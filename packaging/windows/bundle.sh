@@ -18,7 +18,9 @@ find "$DEST/lib/gdk-pixbuf-2.0" -name '*.a' -delete
 
 # Copia recursiva de las DLL de MSYS2 que usan los ejecutables y los cargadores.
 copy_deps() {
-  ldd "$1" | awk '{print $3}' | grep -i "^${PREFIX}/bin/" | while read -r dll; do
+  # "|| true": una DLL sin dependencias de MSYS2 deja a grep sin coincidencias (código 1),
+  # y con pipefail eso abortaba el script en silencio.
+  { ldd "$1" | awk '{print $3}' | grep -i "^${PREFIX}/bin/" || true; } | while read -r dll; do
     local name
     name="$(basename "$dll")"
     if [ ! -f "$DEST/bin/$name" ]; then
